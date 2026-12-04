@@ -1,6 +1,6 @@
 # The Number Machine
 
-A bright, toy-style app that helps kids learn to read numbers. Press **GO!** and a random number spins onto the screen.
+A bright, toy-style app that helps kids learn to read numbers and do basic addition. Press **GO!** and a random number (or sum) appears on the machine's screen.
 
 ![App icon](icons/icon-192.png)
 
@@ -13,7 +13,17 @@ A bright, toy-style app that helps kids learn to read numbers. Press **GO!** and
 - **Place-value blocks** that show what each digit is worth (thousands, hundreds, tens, ones, tenths, hundredths…)
 - **Say it** reads the number aloud (uses the device's built-in voice)
 - **Hide words** quiz mode, so kids read the number first, then check
-- **History** of the last 24 numbers
+- **History** of the last 24 numbers and sums
+
+### Add mode
+
+Switch between **Read** and **Add** at the top. Sums use the same range, decimal and comma settings.
+
+- **Small sums (both numbers 10 or less):** written across, like `3 + 6 = ?`, with ten-frame dots to count and three big answer buttons
+- **Bigger sums:** set out in columns like at school, coloured by place value (ones, tens, hundreds…) to match Read mode. Kids fill in the answer from the right using the number pad, and can tap the small boxes above each column to write in a carry
+- **Decimals** line up on the decimal point, and commas appear if switched on
+- After two wrong tries, **Show me how** fills in the answer with the carries
+- A streak counter shows how many have been answered correctly in a row
 - Remembers your settings, **works offline**, and **installs like an app**
 
 ## Install it on a device

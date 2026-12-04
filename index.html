@@ -56,10 +56,51 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid 
 .go:active{transform:translateY(5px);box-shadow:0 2px 0 #c23a30}
 .ghost{background:#fff6d6;color:#1b1f4b;border:0;border-radius:999px;padding:12px 22px;font-size:18px;font-weight:600;cursor:pointer;min-height:52px;box-shadow:0 5px 0 #c9b980}
 .ghost:active{transform:translateY(3px);box-shadow:0 2px 0 #c9b980}
+.modes{display:inline-flex;margin-top:14px;background:var(--card);border:3px solid var(--line);border-radius:999px;padding:4px;gap:4px}
+.modes button{border:0;background:none;border-radius:999px;padding:8px 26px;min-height:46px;font-size:19px;font-weight:600;cursor:pointer}
+.modes button[aria-pressed=true]{background:var(--mach);color:#fff}
+.sum{display:none;color:#fff6d6}
+body.add .num{display:none}body.add .sum{display:block}body.add .place{display:none}
+.sum.pop{animation:pop .35s ease-out}
+.eq{font-size:clamp(44px,12vw,96px);font-weight:700;line-height:1.05;color:var(--glow);text-shadow:0 0 18px rgba(124,245,255,.45);white-space:nowrap}
+.eq .q{color:#ffd23f}
+.frames{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px;margin-top:14px}
+.frames>b{font-size:30px}
+.tf{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:6px;border:2px solid #fff4;border-radius:10px;width:clamp(110px,30vw,170px)}
+.tf i{aspect-ratio:1;border-radius:50%;border:2px solid #fff3}
+.tf i.on{background:#7cf5ff;border-color:#7cf5ff}.tf.b i.on{background:#ff8a7f;border-color:#ff8a7f}
+.swrap{overflow-x:auto;padding:4px 0}
+.sg{display:grid;width:max-content;margin-inline:auto;font-size:calc(var(--cw)*.78);font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.sg>*{display:flex;align-items:center;justify-content:center;height:calc(var(--cw)*1.15)}
+.sg .lab{font-size:min(13px,calc(var(--cw)*.4));letter-spacing:-.02em;white-space:nowrap;font-weight:500;color:#fff9;height:22px;align-items:end}
+.sg .car{height:calc(var(--cw)*.75)}
+.sg .car button{width:70%;height:90%;border:2px dashed #fff3;border-radius:8px;background:none;color:#ffd23f;font-size:calc(var(--cw)*.45);font-weight:700;cursor:pointer;padding:0}
+.sg .ln{border-top:4px solid #fff6d6}
+.sg .ans button{width:88%;height:90%;border:3px dashed #fff7;border-radius:10px;background:none;font-size:inherit;font-weight:700;cursor:pointer;padding:0;color:inherit}
+.sg .ans button.cur{border:3px solid #ffd23f;box-shadow:0 0 12px #ffd23f88}
+.sg .ans button.ok{border:3px solid #6ee39a;background:#6ee39a22}
+.sg .ans button.bad{border:3px solid #ff5a4e;background:#ff5a4e33}
+.sg .c1{color:#8fb0ff}.sg .c2{color:#ff8a7f}.sg .c3{color:#6ee39a}.sg .c4{color:#e59be0}
+.pad{display:none;margin:16px auto 0;max-width:340px}
+body.add .pad{display:block}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.keys button,.choices button{border:0;border-radius:18px;background:#fff6d6;color:#1b1f4b;font-size:28px;font-weight:700;min-height:58px;cursor:pointer;box-shadow:0 5px 0 #c9b980}
+.keys button:active,.choices button:active{transform:translateY(3px);box-shadow:0 2px 0 #c9b980}
+.keys .chk{background:#1f9a5a;color:#fff;box-shadow:0 5px 0 #136b3d;font-size:22px}
+.choices{display:flex;gap:12px;justify-content:center}
+.choices button{flex:1;min-height:78px;font-size:38px}
+.choices button.bad{background:#ffb3ad;opacity:.6;animation:shake .35s}
+.choices button.ok{background:#6ee39a}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.msg{color:#fff6d6;text-align:center;font-size:19px;font-weight:600;min-height:1.5em;margin:12px 0 0}
+.showme{display:none;margin:8px auto 0;background:none;border:2px solid #fff6d6;color:#fff6d6;border-radius:999px;padding:8px 18px;min-height:44px;font-size:16px;cursor:pointer}
+.showme.on{display:block}
+.streak{color:#ffd23f;text-align:center;font-size:17px;min-height:1.4em;margin:4px 0 0}
 </style>
 <header class="top">
   <h1>The Number Machine</h1>
-  <p>Pick your numbers, press the big button, and read the number out loud!</p>
+  <p id="intro">Pick your numbers, press the big button, and read the number out loud!</p>
+  <div class="modes" role="group" aria-label="Mode"><button data-m="read" aria-pressed="true">Read</button><button data-m="add" aria-pressed="false">Add</button></div><br>
   <button class="install" id="install">Install app</button>
   <p class="ioshint" id="ioshint">To install on iPhone or iPad: tap the Share button, then <b>Add to Home Screen</b>.</p>
 </header>
@@ -69,7 +110,14 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid 
     <div class="lights" aria-hidden="true"><i></i><i></i><i></i></div>
     <div class="screen" aria-live="polite">
       <div class="num" id="num">?</div>
+      <div class="sum" id="sum"><div class="eq"><span class="q">?</span></div></div>
       <div class="words" id="words">Press GO to get a number</div>
+    </div>
+    <div class="pad" id="pad">
+      <div id="padIn"></div>
+      <p class="msg" id="msg"></p>
+      <button class="showme" id="showme">Show me how</button>
+      <p class="streak" id="streak"></p>
     </div>
     <div class="ctrls">
       <button class="go" id="go">GO!</button>
@@ -154,9 +202,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid 
 {
 const $=id=>document.getElementById(id);
 const PRESETS=[[0,10],[0,20],[0,100],[0,1000],[0,10000],[0,100000],[0,1000000]];
-const st={min:0,max:100,dp:0,commas:true,hide:false,cur:null,hist:[]};
+const st={min:0,max:100,dp:0,commas:true,hide:false,cur:null,hist:[],mode:'read'};
 try{Object.assign(st,JSON.parse(localStorage.getItem('numMachine')||'{}'));st.cur=null}catch(e){}
-const save=()=>{try{localStorage.setItem('numMachine',JSON.stringify({min:st.min,max:st.max,dp:st.dp,commas:st.commas,hide:st.hide,hist:st.hist}))}catch(e){}};
+const save=()=>{try{localStorage.setItem('numMachine',JSON.stringify({min:st.min,max:st.max,dp:st.dp,commas:st.commas,hide:st.hide,hist:st.hist,mode:st.mode}))}catch(e){}};
 
 const fmt=(v,dp=st.dp,c=st.commas)=>v.toLocaleString('en-AU',{minimumFractionDigits:dp,maximumFractionDigits:dp,useGrouping:c});
 const short=n=>n>=1e6?(n/1e6)+' million':n.toLocaleString('en-AU');
@@ -176,8 +224,8 @@ function intWords(n){
   if(n){if(s.length&&n<100)s.push('and');s.push(under1000(n))}
   return s.join(' ');
 }
-function words(v){
-  const neg=v<0,str=Math.abs(v).toFixed(st.dp),[i,d]=str.split('.');
+function words(v,dp=st.dp){
+  const neg=v<0,str=Math.abs(v).toFixed(dp),[i,d]=str.split('.');
   let w=intWords(+i);
   if(d)w+=' point '+[...d].map(x=>ONES[+x]).join(' ');
   return (neg?'minus ':'')+w;
@@ -219,18 +267,147 @@ function valid(){
 let rolling=false;
 function go(){
   if(rolling||!valid())return;
+  if(st.mode==='add')return newSum();
   const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
-  const done=()=>{const v=pick();show(v,true);st.hist.unshift({v,dp:st.dp});st.hist=st.hist.slice(0,24);save();renderHist();rolling=false};
+  const done=()=>{const v=pick();show(v,true);addHist({v,dp:st.dp});rolling=false};
   if(reduce)return done();
   rolling=true;const n=$('num');n.classList.add('roll');$('words').textContent='Spinning…';
   let t=0;const iv=setInterval(()=>{n.textContent=fmt(pick());if(++t>12){clearInterval(iv);done()}},60);
 }
+function addHist(h){st.hist.unshift(h);st.hist=st.hist.slice(0,24);save();renderHist()}
+
+/* ---------- Addition ---------- */
+const AD={a:null,b:null,dp:0,small:false,ans:[],car:{},marks:{},cur:0,tries:0,done:false,wrong:[]};
+let streak=0;
+const PLC=['O','T','H','Th','TTh','HTh','M','TM','HM','B','TB','HB','Tr'];
+const PLN=['ones','tens','hundreds','thousands','ten thousands','hundred thousands','millions','ten millions','hundred millions','billions','ten billions','hundred billions','trillions'];
+const DPC=['0.1','0.01','0.001'];
+const sc=v=>Math.round(v*10**AD.dp);
+const dstr=n=>String(n).padStart(AD.dp+1,'0');
+
+function newSum(h){
+  if(h){AD.a=h.a;AD.b=h.b;AD.dp=h.dp}
+  else{
+    const f=10**st.dp,lo=Math.ceil(Math.max(0,st.min)*f),hi=Math.floor(st.max*f);
+    if(hi<=0){$('err').textContent='For adding, pick a range above 0.';return}
+    const r=()=>(lo+Math.floor(Math.random()*(hi-lo+1)))/f;
+    AD.a=r();AD.b=r();AD.dp=st.dp;
+    addHist({t:'add',a:AD.a,b:AD.b,dp:AD.dp});
+  }
+  AD.small=AD.dp===0&&AD.a<=10&&AD.b<=10;
+  if(AD.small){const ans=AD.a+AD.b,set=new Set([ans]);let k=0;
+    while(set.size<3&&k++<50){const d=ans+[-2,-1,1,2][Math.floor(Math.random()*4)];if(d>=0)set.add(d)}
+    AD.choices=[...set].sort(()=>Math.random()-.5)}
+  AD.ans=[];AD.car={};AD.marks={};AD.cur=0;AD.tries=0;AD.done=false;AD.wrong=[];
+  $('msg').textContent=AD.small?'Count the dots, then pick the answer.':'Start with the right-hand column. Tap a box, then a number.';
+  $('showme').classList.remove('on');
+  renderSum(true);
+}
+
+function sumWords(withAns){
+  const w=words(AD.a,AD.dp)+' plus '+words(AD.b,AD.dp);
+  return withAns?w+' equals '+words((sc(AD.a)+sc(AD.b))/10**AD.dp,AD.dp):w;
+}
+
+function renderSum(anim){
+  const el=$('sum');
+  if(AD.a===null){el.innerHTML='<div class="eq"><span class="q">?</span></div>';$('padIn').innerHTML='';$('words').textContent='Press GO to get a sum';return}
+  const ans=(sc(AD.a)+sc(AD.b))/10**AD.dp;
+  if(AD.small){
+    const tf=(n,c)=>`<div class="tf ${c}" aria-label="${n} dots">${Array.from({length:10},(_,i)=>`<i class="${i<n?'on':''}"></i>`).join('')}</div>`;
+    el.innerHTML=`<div class="eq">${AD.a} + ${AD.b} = <span class="q">${AD.done?ans:'?'}</span></div><div class="frames">${tf(AD.a,'a')}<b>+</b>${tf(AD.b,'b')}</div>`;
+    $('padIn').innerHTML=`<div class="choices">${AD.choices.map(c=>`<button data-c="${c}" class="${AD.wrong.includes(c)?'bad':''}${AD.done&&c===ans?'ok':''}" ${AD.wrong.includes(c)||AD.done?'disabled':''}>${c}</button>`).join('')}</div>`;
+  }else{
+    const A=dstr(sc(AD.a)),B=dstr(sc(AD.b)),S=dstr(sc(AD.a)+sc(AD.b)),n=S.length,dp=AD.dp;
+    const cols=[{plus:1}];
+    for(let p=n-1;p>=0;p--){
+      cols.push({p});
+      if(dp&&p===dp)cols.push({sep:'.',p});
+      if(st.commas&&p-dp>0&&(p-dp)%3===0)cols.push({sep:',',p});
+    }
+    const cls=p=>p<dp?'c4':'c'+((p-dp)%3+1);
+    const dig=(str,p)=>p<str.length?str[str.length-1-p]:'';
+    const sepIn=(str,c)=>c.sep==='.'||str.length-1>c.p?c.sep:'';
+    // correct carries for "show me"
+    const carry={};let cy=0;
+    for(let p=0;p<n;p++){const t=(+dig(A,p)||0)+(+dig(B,p)||0)+cy;cy=t>=10?1:0;if(cy&&p+1<n)carry[p+1]='1'}
+    AD.trueCarry=carry;AD.S=S;AD.n=n;
+    const row=f=>cols.map(f).join('');
+    const lab=row(c=>c.plus||c.sep?'<div class="lab"></div>':`<div class="lab ${cls(c.p)}" title="${c.p<dp?DPC[dp-1-c.p]:PLN[c.p-dp]}">${c.p<dp?DPC[dp-1-c.p]:PLC[c.p-dp]}</div>`);
+    const car=row(c=>c.plus||c.sep||c.p===0?'<div class="car"></div>':`<div class="car"><button data-cp="${c.p}" aria-label="Carry into ${c.p<dp?DPC[dp-1-c.p]:PLN[c.p-dp]}">${AD.car[c.p]||''}</button></div>`);
+    const rA=row(c=>c.plus?'<div></div>':c.sep?`<div>${sepIn(A,c)}</div>`:`<div class="${cls(c.p)}">${dig(A,c.p)}</div>`);
+    const rB=row(c=>c.plus?'<div>+</div>':c.sep?`<div>${sepIn(B,c)}</div>`:`<div class="${cls(c.p)}">${dig(B,c.p)}</div>`);
+    const rS=row(c=>c.plus?'<div class="ln"></div>':c.sep?`<div class="ln">${sepIn(S,c)}</div>`:`<div class="ln ans ${cls(c.p)}"><button data-ap="${c.p}" class="${AD.marks[c.p]||''}${!AD.done&&AD.cur===c.p?' cur':''}" aria-label="Answer ${c.p<dp?DPC[dp-1-c.p]:PLN[c.p-dp]} digit">${AD.ans[c.p]??''}</button></div>`);
+    const tpl=cols.map(c=>c.sep?'calc(var(--cw)*.35)':'var(--cw)').join(' '),units=cols.reduce((t,c)=>t+(c.sep?.35:1),0).toFixed(2);
+    el.innerHTML=`<div class="swrap"><div class="sg" style="--cw:clamp(24px,calc((min(100vw,1000px) - 150px)/${units}),64px);grid-template-columns:${tpl}">${lab}${car}${rA}${rB}${rS}</div></div>`;
+    if(!$('padIn').querySelector('.keys'))$('padIn').innerHTML=`<div class="keys">${[1,2,3,4,5,6,7,8,9].map(d=>`<button data-k="${d}">${d}</button>`).join('')}<button data-k="del" aria-label="Delete">⌫</button><button data-k="0">0</button><button data-k="chk" class="chk">Check</button></div>`;
+  }
+  $('words').textContent=st.hide?'Work it out, then say the sum out loud!':sumWords(AD.done);
+  if(anim){el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop')}
+  $('streak').textContent=streak>1?'★ '+streak+' in a row!':'';
+}
+
+function win(){
+  AD.done=true;streak++;
+  $('msg').textContent=['Great job!','Brilliant!','You got it!','Super adding!','Awesome!'][Math.floor(Math.random()*5)]+' Press GO for another.';
+  $('showme').classList.remove('on');
+  renderSum(true);
+}
+function miss(text){
+  AD.tries++;streak=0;$('msg').textContent=text;
+  if(!AD.small&&AD.tries>=2)$('showme').classList.add('on');
+  renderSum();
+}
+function pickChoice(c){
+  if(AD.done)return;
+  const ans=AD.a+AD.b;
+  if(c===ans)win();else{AD.wrong.push(c);miss('Not quite. Count the dots again!')}
+}
+function keyIn(k){
+  if(AD.done||AD.small||AD.a===null)return;
+  if(k==='chk')return check();
+  if(k==='del'){
+    if(AD.ans[AD.cur]==null&&AD.cur>0)AD.cur--;
+    delete AD.ans[AD.cur];delete AD.marks[AD.cur];
+  }else{
+    AD.ans[AD.cur]=k;delete AD.marks[AD.cur];
+    if(AD.cur<AD.n-1)AD.cur++;
+  }
+  renderSum();
+}
+function check(){
+  let empty=false,bad=0;
+  for(let p=0;p<AD.n;p++){
+    const want=AD.S[AD.n-1-p];
+    if(AD.ans[p]==null){empty=true;continue}
+    AD.marks[p]=String(AD.ans[p])===want?'ok':'bad';if(AD.marks[p]==='bad')bad++;
+  }
+  if(!bad&&!empty)return win();
+  if(empty&&!bad){$('msg').textContent='Fill in every box first.';return renderSum()}
+  miss('Nearly! Fix the red boxes. Did you remember to carry?');
+}
+function showMe(){
+  for(let p=0;p<AD.n;p++){AD.ans[p]=AD.S[AD.n-1-p];AD.marks[p]='ok'}
+  AD.car={...AD.trueCarry};AD.done=true;
+  $('msg').textContent='Here is how it works. The yellow 1s are the carries. Press GO to try another.';
+  $('showme').classList.remove('on');renderSum(true);
+}
+
+function setMode(m){
+  st.mode=m;save();
+  document.body.classList.toggle('add',m==='add');
+  document.querySelectorAll('.modes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));
+  $('intro').textContent=m==='add'?'Press GO for a sum, then work out the answer!':'Pick your numbers, press the big button, and read the number out loud!';
+  if(m==='add'){renderSum();if(AD.a===null)$('msg').textContent=''}
+  else if(st.cur!==null)show(st.cur);else $('words').textContent='Press GO to get a number';
+}
 
 function say(){
-  if(st.cur===null)return;
-  try{const u=new SpeechSynthesisUtterance(words(st.cur));u.rate=.85;speechSynthesis.cancel();speechSynthesis.speak(u)}
-  catch(e){$('words').textContent=words(st.cur)}
-  if(st.hide)$('words').textContent=words(st.cur);
+  let text;
+  if(st.mode==='add'){if(AD.a===null)return;text=sumWords(AD.done);}
+  else{if(st.cur===null)return;text=words(st.cur);if(st.hide)$('words').textContent=text}
+  try{const u=new SpeechSynthesisUtterance(text);u.rate=.85;speechSynthesis.cancel();speechSynthesis.speak(u)}
+  catch(e){$('words').textContent=text}
 }
 
 function renderPresets(){
@@ -242,21 +419,40 @@ function renderDp(){
   $('cEg').textContent=st.commas?'1234567 shows as 1,234,567':'1234567 shows as 1234567';
 }
 function renderHist(){
-  $('hist').innerHTML=st.hist.length?st.hist.map((h,i)=>`<button data-h="${i}">${fmt(h.v,h.dp)}</button>`).join(''):'<p class="empty">None yet. Tap a number here to see it again.</p>';
+  $('hist').innerHTML=st.hist.length?st.hist.map((h,i)=>`<button data-h="${i}">${h.t==='add'?fmt(h.a,h.dp)+' + '+fmt(h.b,h.dp):fmt(h.v,h.dp)}</button>`).join(''):'<p class="empty">None yet. Tap one here to see it again.</p>';
 }
 
 $('presets').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;const[a,c]=PRESETS[+b.dataset.i];$('min').value=a;$('max').value=c;valid()});
-$('dps').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;st.dp=+b.dataset.d;save();renderDp();if(st.cur!==null)show(+st.cur.toFixed(st.dp))});
-$('commas').addEventListener('change',e=>{st.commas=e.target.checked;save();renderDp();renderHist();if(st.cur!==null)show(st.cur)});
+$('dps').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;st.dp=+b.dataset.d;save();renderDp();if(st.mode==='read'&&st.cur!==null)show(+st.cur.toFixed(st.dp))});
+$('commas').addEventListener('change',e=>{st.commas=e.target.checked;save();renderDp();renderHist();if(st.mode==='add')renderSum();else if(st.cur!==null)show(st.cur)});
 $('min').addEventListener('input',valid);$('max').addEventListener('input',valid);
 $('go').addEventListener('click',go);$('say').addEventListener('click',say);
-$('hide').addEventListener('click',()=>{st.hide=!st.hide;$('hide').textContent=st.hide?'Show words':'Hide words';save();if(st.cur!==null)show(st.cur)});
-$('hist').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b)return;const h=st.hist[+b.dataset.h];st.dp=h.dp;renderDp();show(h.v,true)});
+$('hide').addEventListener('click',()=>{st.hide=!st.hide;$('hide').textContent=st.hide?'Show words':'Hide words';save();if(st.mode==='add')renderSum();else if(st.cur!==null)show(st.cur)});
+$('hist').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b)return;const h=st.hist[+b.dataset.h];
+  if(h.t==='add'){if(st.mode!=='add')setMode('add');newSum(h)}else{if(st.mode!=='read')setMode('read');st.dp=h.dp;renderDp();show(h.v,true)}});
 $('clear').addEventListener('click',()=>{st.hist=[];save();renderHist()});
-document.addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&e.target===document.body){e.preventDefault();go()}});
+document.querySelector('.modes').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b)setMode(b.dataset.m)});
+$('padIn').addEventListener('click',e=>{const c=e.target.closest('[data-c]'),k=e.target.closest('[data-k]');if(c)pickChoice(+c.dataset.c);if(k)keyIn(k.dataset.k==='del'||k.dataset.k==='chk'?k.dataset.k:+k.dataset.k)});
+$('sum').addEventListener('click',e=>{
+  if(AD.done)return;
+  const a=e.target.closest('[data-ap]'),c=e.target.closest('[data-cp]');
+  if(a){AD.cur=+a.dataset.ap;renderSum()}
+  if(c){const p=+c.dataset.cp;AD.car[p]=AD.car[p]?'':'1';renderSum()}
+});
+$('showme').addEventListener('click',showMe);
+document.addEventListener('keydown',e=>{
+  const t=e.target,typing=t.tagName==='INPUT';
+  if(typing)return;
+  if(st.mode==='add'&&!AD.done&&!AD.small&&AD.a!==null){
+    if(/^[0-9]$/.test(e.key)){keyIn(+e.key);return}
+    if(e.key==='Backspace'){e.preventDefault();keyIn('del');return}
+    if(e.key==='Enter'){e.preventDefault();check();return}
+  }
+  if((e.key===' '||e.key==='Enter')&&t===document.body){e.preventDefault();go()}
+});
 
 $('min').value=st.min;$('max').value=st.max;$('commas').checked=st.commas;$('hide').textContent=st.hide?'Show words':'Hide words';
-renderPresets();renderDp();renderHist();
+renderPresets();renderDp();renderHist();setMode(st.mode==='add'?'add':'read');
 
 // Installable app support
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
