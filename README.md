@@ -11,7 +11,8 @@ A bright, toy-style app that helps kids learn to read numbers and do basic addit
 - **Commas** on or off (1,234,567 or 1234567)
 - **Number in words**, e.g. "forty-seven point three six"
 - **Place-value blocks** that show what each digit is worth (thousands, hundreds, tens, ones, tenths, hundredths…)
-- **Say it** reads the number aloud (uses the device's built-in voice)
+- **Speaker button** on the screen reads the number or sum aloud, in an Australian or British voice where the device has one
+- **Read aloud** option (under Sound) reads every new number automatically, and reads the answer once a sum is solved
 - **Hide words** quiz mode, so kids read the number first, then check
 - **History** of the last 24 numbers and sums
 

@@ -1,6 +1,6 @@
 // Offline support for The Number Machine.
 // Bump VERSION whenever you change any app file so devices pick up the update.
-const VERSION = 'v2';
+const VERSION = 'v3';
 const APP = `nm-app-${VERSION}`;
 const FONTS = 'nm-fonts';
 const SHELL = [

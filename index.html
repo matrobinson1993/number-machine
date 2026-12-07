@@ -50,6 +50,14 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid 
 .num.roll{color:#ffd23f;text-shadow:0 0 18px rgba(255,210,63,.5)}
 .num.pop{animation:pop .35s ease-out}
 @keyframes pop{0%{transform:scale(.8)}60%{transform:scale(1.08)}100%{transform:scale(1)}}
+.screen{position:relative}
+.spk{position:absolute;top:10px;right:10px;width:60px;height:60px;border-radius:50%;border:0;background:#ffd23f;color:#1b1f4b;cursor:pointer;display:grid;place-items:center;box-shadow:0 4px 0 #c79f12;padding:0}
+.spk:active{transform:translateY(3px);box-shadow:0 1px 0 #c79f12}
+.spk svg{width:32px;height:32px}
+.spk .w{opacity:.35}.spk.talk .w{opacity:1;animation:wave .6s ease-in-out infinite alternate}.spk.talk .w2{animation-delay:.2s}
+@keyframes wave{from{opacity:.3}to{opacity:1}}
+.spk[hidden]{display:none}
+@media(max-width:600px){.screen{padding-top:76px}}
 .words{color:#fff6d6;font-size:clamp(16px,2.6vw,21px);min-height:1.5em}
 .ctrls{display:flex;gap:12px;margin-top:18px;flex-wrap:wrap;justify-content:center}
 .go{background:var(--coral);color:#fff;border:0;border-radius:999px;padding:16px 44px;font-size:26px;font-weight:700;cursor:pointer;box-shadow:0 7px 0 #c23a30;transition:transform .08s,box-shadow .08s;min-height:60px}
@@ -109,6 +117,7 @@ body.add .pad{display:block}
   <div class="box">
     <div class="lights" aria-hidden="true"><i></i><i></i><i></i></div>
     <div class="screen" aria-live="polite">
+      <button class="spk" id="say" aria-label="Hear the number" title="Hear it"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 12h5l7-6v20l-7-6H5z" fill="currentColor"/><path class="w" d="M21 11.5a6 6 0 0 1 0 9" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path class="w w2" d="M24.5 8a11 11 0 0 1 0 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
       <div class="num" id="num">?</div>
       <div class="sum" id="sum"><div class="eq"><span class="q">?</span></div></div>
       <div class="words" id="words">Press GO to get a number</div>
@@ -121,7 +130,6 @@ body.add .pad{display:block}
     </div>
     <div class="ctrls">
       <button class="go" id="go">GO!</button>
-      <button class="ghost" id="say">Say it</button>
       <button class="ghost" id="hide">Hide words</button>
     </div>
   </div>
@@ -183,6 +191,11 @@ body.add .pad{display:block}
       <label class="tog"><input type="checkbox" id="commas" checked> Put commas in big numbers</label>
       <p class="eg" id="cEg"></p>
     </div>
+    <div class="card">
+      <h3>Sound</h3>
+      <label class="tog"><input type="checkbox" id="auto"> Read each new number out loud</label>
+      <p class="eg" id="sndTip">Tap the yellow speaker on the screen to hear it any time. No sound? Turn the volume up, and on iPhone or iPad make sure the silent switch is off.</p>
+    </div>
   </div>
 </section>
 
@@ -202,9 +215,9 @@ body.add .pad{display:block}
 {
 const $=id=>document.getElementById(id);
 const PRESETS=[[0,10],[0,20],[0,100],[0,1000],[0,10000],[0,100000],[0,1000000]];
-const st={min:0,max:100,dp:0,commas:true,hide:false,cur:null,hist:[],mode:'read'};
+const st={min:0,max:100,dp:0,commas:true,hide:false,cur:null,hist:[],mode:'read',auto:false};
 try{Object.assign(st,JSON.parse(localStorage.getItem('numMachine')||'{}'));st.cur=null}catch(e){}
-const save=()=>{try{localStorage.setItem('numMachine',JSON.stringify({min:st.min,max:st.max,dp:st.dp,commas:st.commas,hide:st.hide,hist:st.hist,mode:st.mode}))}catch(e){}};
+const save=()=>{try{localStorage.setItem('numMachine',JSON.stringify({min:st.min,max:st.max,dp:st.dp,commas:st.commas,hide:st.hide,hist:st.hist,mode:st.mode,auto:st.auto}))}catch(e){}};
 
 const fmt=(v,dp=st.dp,c=st.commas)=>v.toLocaleString('en-AU',{minimumFractionDigits:dp,maximumFractionDigits:dp,useGrouping:c});
 const short=n=>n>=1e6?(n/1e6)+' million':n.toLocaleString('en-AU');
@@ -269,7 +282,7 @@ function go(){
   if(rolling||!valid())return;
   if(st.mode==='add')return newSum();
   const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
-  const done=()=>{const v=pick();show(v,true);addHist({v,dp:st.dp});rolling=false};
+  const done=()=>{const v=pick();show(v,true);addHist({v,dp:st.dp});rolling=false;if(st.auto)speak(words(v))};
   if(reduce)return done();
   rolling=true;const n=$('num');n.classList.add('roll');$('words').textContent='Spinning…';
   let t=0;const iv=setInterval(()=>{n.textContent=fmt(pick());if(++t>12){clearInterval(iv);done()}},60);
@@ -302,6 +315,7 @@ function newSum(h){
   $('msg').textContent=AD.small?'Count the dots, then pick the answer.':'Start with the right-hand column. Tap a box, then a number.';
   $('showme').classList.remove('on');
   renderSum(true);
+  if(st.auto&&!h)speak(sumWords(false));
 }
 
 function sumWords(withAns){
@@ -352,6 +366,7 @@ function win(){
   $('msg').textContent=['Great job!','Brilliant!','You got it!','Super adding!','Awesome!'][Math.floor(Math.random()*5)]+' Press GO for another.';
   $('showme').classList.remove('on');
   renderSum(true);
+  if(st.auto)speak(sumWords(true));
 }
 function miss(text){
   AD.tries++;streak=0;$('msg').textContent=text;
@@ -402,12 +417,42 @@ function setMode(m){
   else if(st.cur!==null)show(st.cur);else $('words').textContent='Press GO to get a number';
 }
 
+/* ---------- Speech ---------- */
+const canSpeak='speechSynthesis' in window&&'SpeechSynthesisUtterance' in window;
+let voice=null;
+function pickVoice(){
+  try{
+    const vs=speechSynthesis.getVoices();if(!vs.length)return;
+    const en=vs.filter(v=>/^en/i.test(v.lang));
+    const pref=['en-AU','en-GB','en-NZ','en-US'];
+    for(const l of pref){const m=en.filter(v=>v.lang.replace('_','-')===l);if(m.length){voice=m.find(v=>v.localService)||m[0];return}}
+    voice=en[0]||null;
+  }catch(e){}
+}
+if(canSpeak){pickVoice();try{speechSynthesis.addEventListener('voiceschanged',pickVoice)}catch(e){}}
+function speak(text){
+  if(!canSpeak||!text)return;
+  try{
+    speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(text);
+    if(voice){u.voice=voice;u.lang=voice.lang}else u.lang='en-AU';
+    u.rate=.8;u.pitch=1.05;
+    const b=$('say');u.onstart=()=>b.classList.add('talk');u.onend=u.onerror=()=>b.classList.remove('talk');
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+function unlock(){ // iPhone/iPad only allow speech that starts from a tap
+  if(!canSpeak||!st.auto)return;
+  try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}
+}
+function sayText(){
+  if(st.mode==='add')return AD.a===null?'':sumWords(AD.done);
+  return st.cur===null?'':words(st.cur);
+}
 function say(){
-  let text;
-  if(st.mode==='add'){if(AD.a===null)return;text=sumWords(AD.done);}
-  else{if(st.cur===null)return;text=words(st.cur);if(st.hide)$('words').textContent=text}
-  try{const u=new SpeechSynthesisUtterance(text);u.rate=.85;speechSynthesis.cancel();speechSynthesis.speak(u)}
-  catch(e){$('words').textContent=text}
+  const text=sayText();if(!text)return;
+  if(st.mode==='read'&&st.hide)$('words').textContent=text;
+  if(canSpeak)speak(text);else $('words').textContent=text;
 }
 
 function renderPresets(){
@@ -426,7 +471,7 @@ $('presets').addEventListener('click',e=>{const b=e.target.closest('[data-i]');i
 $('dps').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;st.dp=+b.dataset.d;save();renderDp();if(st.mode==='read'&&st.cur!==null)show(+st.cur.toFixed(st.dp))});
 $('commas').addEventListener('change',e=>{st.commas=e.target.checked;save();renderDp();renderHist();if(st.mode==='add')renderSum();else if(st.cur!==null)show(st.cur)});
 $('min').addEventListener('input',valid);$('max').addEventListener('input',valid);
-$('go').addEventListener('click',go);$('say').addEventListener('click',say);
+$('go').addEventListener('click',()=>{unlock();go()});$('say').addEventListener('click',say);
 $('hide').addEventListener('click',()=>{st.hide=!st.hide;$('hide').textContent=st.hide?'Show words':'Hide words';save();if(st.mode==='add')renderSum();else if(st.cur!==null)show(st.cur)});
 $('hist').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b)return;const h=st.hist[+b.dataset.h];
   if(h.t==='add'){if(st.mode!=='add')setMode('add');newSum(h)}else{if(st.mode!=='read')setMode('read');st.dp=h.dp;renderDp();show(h.v,true)}});
@@ -451,6 +496,8 @@ document.addEventListener('keydown',e=>{
   if((e.key===' '||e.key==='Enter')&&t===document.body){e.preventDefault();go()}
 });
 
+$('auto').checked=!!st.auto;$('auto').addEventListener('change',e=>{st.auto=e.target.checked;save();if(st.auto)say()});
+if(!canSpeak){$('say').hidden=true;$('auto').disabled=true;$('sndTip').textContent='This browser cannot read numbers aloud. Try Chrome, Edge or Safari.'}
 $('min').value=st.min;$('max').value=st.max;$('commas').checked=st.commas;$('hide').textContent=st.hide?'Show words':'Hide words';
 renderPresets();renderDp();renderHist();setMode(st.mode==='add'?'add':'read');
 
