@@ -6,6 +6,17 @@ A bright, toy-style app that helps kids learn to read numbers and do basic addit
 
 ## Features
 
+### Levels mode (the default)
+
+Kids work up through **Ones → Tens → Hundreds → Thousands → Ten thousands → Hundred thousands → Millions → Ten millions → Hundred millions → Billions**.
+
+- Each number appears with no words. Your child reads it out, then a grown-up taps the **green tick** (right) or the **red cross** (not quite)
+- The words, place-value blocks and voice then reveal the answer
+- **5 right** moves up a level. **3 wrong in a row** goes back one level for more practice
+- Progress dots and a level badge show how they are going. Any level already reached can be picked again under **Levels** in the settings
+
+### Read mode
+
 - **Random number picker** with presets (0–10, 0–20, 0–100, 0–1,000, 0–10,000, 0–100,000, 0–1 million) or any custom range, including negative numbers
 - **Decimal places**: none, 1, 2 or 3
 - **Commas** on or off (1,234,567 or 1234567)
