@@ -15,6 +15,15 @@ Kids work up through **Ones → Tens → Hundreds → Thousands → Ten thousand
 - **5 right** moves up a level. **3 wrong in a row** goes back one level for more practice
 - Progress dots and a level badge show how they are going. Any level already reached can be picked again under **Levels** in the settings
 
+### Words mode
+
+Learning to read, with the same tick, cross and levels as numbers: **Letters → 2-letter words → 3-letter words**, and so on up to **8-letter words**.
+
+- Letters show as capital and lower case (A a), and the voice says the letter's name ("zed" for Z)
+- Once marked, the word is spelled out letter by letter (c · a · t) and read aloud
+- Words don't repeat until the whole list for that level has been seen
+- Word lists are near the top of the script in `index.html` (`WLEVELS`) if you want to add your own
+
 ### Read mode
 
 - **Random number picker** with presets (0–10, 0–20, 0–100, 0–1,000, 0–10,000, 0–100,000, 0–1 million) or any custom range, including negative numbers

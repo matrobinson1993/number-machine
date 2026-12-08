@@ -76,6 +76,9 @@ body.lv .marks{display:block}
 body.lv #hide{display:none}
 body.lv .rangeCard,body.lv .dpCard{display:none}
 .lvCard{display:none}body.lv .lvCard{display:block}
+body.wd .place,body.wd .numCard{display:none}
+body.wd .num{letter-spacing:.02em}
+body.wd .words{font-size:clamp(19px,3.6vw,26px)}
 .chip.lock{opacity:.45;cursor:default;border-style:dashed}
 .chip.done::before{content:"✓ ";color:#1f9a5a}
 .hrow button.ok{border-color:#1f9a5a}.hrow button.no{border-color:#e0402f}
@@ -88,7 +91,7 @@ body.lv .rangeCard,body.lv .dpCard{display:none}
 .ghost{background:#fff6d6;color:#1b1f4b;border:0;border-radius:999px;padding:12px 22px;font-size:18px;font-weight:600;cursor:pointer;min-height:52px;box-shadow:0 5px 0 #c9b980}
 .ghost:active{transform:translateY(3px);box-shadow:0 2px 0 #c9b980}
 .modes{display:inline-flex;margin-top:14px;background:var(--card);border:3px solid var(--line);border-radius:999px;padding:4px;gap:4px}
-.modes button{border:0;background:none;border-radius:999px;padding:8px clamp(14px,4vw,26px);min-height:46px;font-size:19px;font-weight:600;cursor:pointer}
+.modes button{border:0;background:none;border-radius:999px;padding:8px clamp(10px,3.4vw,24px);min-height:46px;font-size:19px;font-weight:600;cursor:pointer}
 .modes button[aria-pressed=true]{background:var(--mach);color:#fff}
 .sum{display:none;color:#fff6d6}
 body.add .num{display:none}body.add .sum{display:block}body.add .place{display:none}
@@ -131,7 +134,7 @@ body.add .pad{display:block}
 <header class="top">
   <h1>The Number Machine</h1>
   <p id="intro">Pick your numbers, press the big button, and read the number out loud!</p>
-  <div class="modes" role="group" aria-label="Mode"><button data-m="lv" aria-pressed="false">Levels</button><button data-m="read" aria-pressed="true">Read</button><button data-m="add" aria-pressed="false">Add</button></div><br>
+  <div class="modes" role="group" aria-label="Mode"><button data-m="lv" aria-pressed="false">Levels</button><button data-m="read" aria-pressed="true">Read</button><button data-m="add" aria-pressed="false">Add</button><button data-m="wd" aria-pressed="false">Words</button></div><br>
   <button class="install" id="install">Install app</button>
   <p class="ioshint" id="ioshint">To install on iPhone or iPad: tap the Share button, then <b>Add to Home Screen</b>.</p>
 </header>
@@ -206,7 +209,7 @@ body.add .pad{display:block}
   <h2>Set up the machine</h2>
   <div class="grid">
     <div class="card lvCard">
-      <h3>Levels</h3>
+      <h3 id="lvCardH">Number levels</h3>
       <p class="eg" style="margin:0 0 10px">5 right moves up a level. 3 wrong in a row goes back one for more practice. Tap any level you have reached to play it.</p>
       <div class="chips" id="lvChips"></div>
       <button class="clear" id="lvReset">Start again from level 1</button>
@@ -221,7 +224,7 @@ body.add .pad{display:block}
       </div>
       <p class="err" id="err"></p>
     </div>
-    <div class="card dpCard">
+    <div class="card dpCard numCard">
       <h3>Decimal places</h3>
       <div class="chips" id="dps"></div>
       <p class="eg" id="dpEg"></p>
@@ -253,9 +256,9 @@ body.add .pad{display:block}
 {
 const $=id=>document.getElementById(id);
 const PRESETS=[[0,10],[0,20],[0,100],[0,1000],[0,10000],[0,100000],[0,1000000]];
-const st={min:0,max:100,dp:0,commas:true,hide:false,cur:null,hist:[],mode:'lv',auto:false,lv:0,lvMax:0,lvRight:0};
+const st={min:0,max:100,dp:0,commas:true,hide:false,cur:null,hist:[],mode:'lv',auto:false,lv:0,lvMax:0,lvRight:0,wl:0,wlMax:0,wlRight:0};
 try{Object.assign(st,JSON.parse(localStorage.getItem('numMachine')||'{}'));st.cur=null}catch(e){}
-const save=()=>{try{localStorage.setItem('numMachine',JSON.stringify({min:st.min,max:st.max,dp:st.dp,commas:st.commas,hide:st.hide,hist:st.hist,mode:st.mode,auto:st.auto,lv:st.lv,lvMax:st.lvMax,lvRight:st.lvRight}))}catch(e){}};
+const save=()=>{try{localStorage.setItem('numMachine',JSON.stringify({min:st.min,max:st.max,dp:st.dp,commas:st.commas,hide:st.hide,hist:st.hist,mode:st.mode,auto:st.auto,lv:st.lv,lvMax:st.lvMax,lvRight:st.lvRight,wl:st.wl,wlMax:st.wlMax,wlRight:st.wlRight}))}catch(e){}};
 
 const fmt=(v,dp=st.dp,c=st.commas)=>v.toLocaleString('en-AU',{minimumFractionDigits:dp,maximumFractionDigits:dp,useGrouping:c});
 const short=n=>n>=1e6?(n/1e6)+' million':n.toLocaleString('en-AU');
@@ -303,9 +306,32 @@ function show(v,anim){
 }
 
 const LEVELS=[['Ones',0,9],['Tens',10,99],['Hundreds',100,999],['Thousands',1e3,9999],['Ten thousands',1e4,99999],['Hundred thousands',1e5,999999],['Millions',1e6,9999999],['Ten millions',1e7,99999999],['Hundred millions',1e8,999999999],['Billions',1e9,9999999999]];
-const LV={v:null,marked:true,wrongRun:0};
+const W=t=>t.split(' ');
+const WLEVELS=[
+ ['Letters',W('a b c d e f g h i j k l m n o p q r s t u v w x y z')],
+ ['2-letter words',W('at an am as in is it if on of up us me my we he be by go no so to do')],
+ ['3-letter words',W('cat dog sun hat pig bed run big red cup bus fox mum dad the and you can see was top map fan hen jam leg net pen sit box bug hop log mud nut six ten van web zip yes fun hot wet')],
+ ['4-letter words',W('frog fish ship shop jump milk duck bell tree look play said come like have went this that with they sand swim rain book ball cake star moon home blue')],
+ ['5-letter words',W('house plant train green sleep apple happy chair water there where sheep smile beach horse light night mouse truck bread clock brown three white could would about party lunch dance')],
+ ['6-letter words',W('school friend garden flower rabbit orange yellow purple little animal monkey pencil window bottle people family kitten spring summer winter dinner ticket button castle banana cookie rocket jungle basket pirate')],
+ ['7-letter words',W('picture morning kitchen chicken dolphin rainbow balloon teacher holiday penguin giraffe blanket bicycle library thunder popcorn sausage pumpkin octopus someone')],
+ ['8-letter words',W('elephant dinosaur birthday sandwich umbrella kangaroo mountain princess football together children computer tomorrow platypus treasure')]
+];
+const LETTER={a:'ay',b:'bee',c:'see',d:'dee',e:'ee',f:'eff',g:'jee',h:'aitch',i:'eye',j:'jay',k:'kay',l:'el',m:'em',n:'en',o:'oh',p:'pee',q:'cue',r:'ar',s:'ess',t:'tee',u:'you',v:'vee',w:'double you',x:'ex',y:'why',z:'zed'};
+const LV={v:null,marked:true,wrongRun:0},WD={v:null,marked:true,wrongRun:0,bag:[],bagLv:-1};
+const isLv=()=>st.mode==='lv'||st.mode==='wd';
+function tr(){const w=st.mode==='wd';return{w,L:w?WLEVELS:LEVELS,ik:w?'wl':'lv',mk:w?'wlMax':'lvMax',rk:w?'wlRight':'lvRight',S:w?WD:LV}}
+const disp=(v,w)=>w?(v.length===1?v.toUpperCase()+' '+v:v):fmt(v,0);
+const spoken=(v,w)=>w?(v.length===1?LETTER[v]:v):words(v,0);
+const shown=(v,w)=>w?(v.length===1?`The letter ${v.toUpperCase()}, said "${LETTER[v]}"`:[...v].join(' · ')):words(v,0);
+function pickWord(){
+  const list=WLEVELS[st.wl][1];
+  if(WD.bagLv!==st.wl||!WD.bag.length){WD.bag=list.filter(x=>x!==WD.v).sort(()=>Math.random()-.5);WD.bagLv=st.wl}
+  return WD.bag.pop();
+}
 function pick(){
   if(st.mode==='lv'){const[,lo,hi]=LEVELS[st.lv];let v;do{v=lo+Math.floor(Math.random()*(hi-lo+1))}while(v===LV.v&&hi>lo);return v}
+  if(st.mode==='wd')return pickWord();
   const f=10**st.dp,lo=Math.ceil(st.min*f),hi=Math.floor(st.max*f);
   return (lo+Math.floor(Math.random()*(hi-lo+1)))/f;
 }
@@ -320,62 +346,65 @@ function valid(){
 
 let rolling=false;
 function go(){
-  if(rolling||(st.mode!=='lv'&&!valid()))return;
+  if(rolling||(!isLv()&&!valid()))return;
   if(st.mode==='add')return newSum();
   const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
-  const done=()=>{const v=pick();rolling=false;if(st.mode==='lv')return showLv(v,true);show(v,true);addHist({v,dp:st.dp});if(st.auto)speak(words(v))};
+  const done=()=>{const v=pick();rolling=false;if(isLv())return showLv(v,true);show(v,true);addHist({v,dp:st.dp});if(st.auto)speak(words(v))};
   if(reduce)return done();
   rolling=true;const n=$('num');n.classList.add('roll');$('words').textContent='Spinning…';
-  $('screen').classList.remove('right','wrong');let t=0;const iv=setInterval(()=>{n.textContent=fmt(pick(),st.mode==='lv'?0:st.dp);if(++t>12){clearInterval(iv);done()}},60);
+  $('screen').classList.remove('right','wrong');let t=0;const rl=()=>{if(st.mode==='wd'){const l=WLEVELS[st.wl][1];return disp(l[Math.floor(Math.random()*l.length)],true)}return fmt(pick(),st.mode==='lv'?0:st.dp)};const iv=setInterval(()=>{n.textContent=rl();if(++t>12){clearInterval(iv);done()}},60);
 }
 function addHist(h){st.hist.unshift(h);st.hist=st.hist.slice(0,24);save();renderHist()}
 
-/* ---------- Levels ---------- */
+/* ---------- Levels (numbers and words) ---------- */
 function renderLv(){
-  const[name,lo,hi]=LEVELS[st.lv];
-  $('lvb').textContent=`Level ${st.lv+1} · ${name}`;
-  $('prog').innerHTML=Array.from({length:5},(_,i)=>`<i class="${i<st.lvRight?'on':''}"></i>`).join('');
-  $('yes').disabled=$('no').disabled=LV.marked||LV.v===null;
-  $('lvChips').innerHTML=LEVELS.map((l,i)=>`<button class="chip${i>st.lvMax?' lock':''}${i<st.lvMax?' done':''}" data-lv="${i}" aria-pressed="${i===st.lv}" ${i>st.lvMax?'disabled':''}>${i+1}. ${l[0]}</button>`).join('');
+  const T=tr(),i=st[T.ik];
+  $('lvb').textContent=`Level ${i+1} · ${T.L[i][0]}`;
+  $('prog').innerHTML=Array.from({length:5},(_,k)=>`<i class="${k<st[T.rk]?'on':''}"></i>`).join('');
+  $('yes').disabled=$('no').disabled=T.S.marked||T.S.v===null;
+  $('lvChips').innerHTML=T.L.map((l,k)=>`<button class="chip${k>st[T.mk]?' lock':''}${k<st[T.mk]?' done':''}" data-lv="${k}" aria-pressed="${k===i}" ${k>st[T.mk]?'disabled':''}>${k+1}. ${l[0]}</button>`).join('');
+  $('lvCardH').textContent=T.w?'Word levels':'Number levels';
 }
 function showLv(v,anim){
-  LV.v=v;LV.marked=false;st.cur=v;
-  const n=$('num');n.classList.remove('roll');n.textContent=fmt(v,0);
+  const T=tr();T.S.v=v;T.S.marked=false;if(!T.w)st.cur=v;
+  const n=$('num');n.classList.remove('roll');n.textContent=disp(v,T.w);
   $('screen').classList.remove('right','wrong');
   if(anim){n.classList.remove('pop');void n.offsetWidth;n.classList.add('pop')}
-  $('words').textContent='Read the number out loud!';
-  $('blocks').innerHTML='<p class="empty">Read it first, then tap the tick or the cross.</p>';
+  $('words').textContent=T.w?(v.length===1?'What letter is this?':'Read the word out loud!'):'Read the number out loud!';
+  if(!T.w)$('blocks').innerHTML='<p class="empty">Read it first, then tap the tick or the cross.</p>';
   $('lvMsg').textContent='Was it read right? Tap the tick or the cross.';
   renderLv();
 }
 function mark(ok){
-  if(LV.marked||LV.v===null)return;
-  LV.marked=true;const v=LV.v;
+  const T=tr(),S=T.S;
+  if(S.marked||S.v===null)return;
+  S.marked=true;const v=S.v;
   $('screen').classList.add(ok?'right':'wrong');
-  $('words').textContent=words(v,0);blocks(v);
-  addHist({v,dp:0,ok});
-  let msg;
+  $('words').textContent=shown(v,T.w);if(!T.w)blocks(v);
+  addHist(T.w?{t:'word',w:v,ok}:{v,dp:0,ok});
+  let msg;const L=T.L;
   if(ok){
-    LV.wrongRun=0;st.lvRight++;
-    if(st.lvRight>=5&&st.lv<LEVELS.length-1){
-      st.lv++;st.lvMax=Math.max(st.lvMax,st.lv);st.lvRight=0;
-      msg=`Level up! Now try ${LEVELS[st.lv][0].toLowerCase()}. Press GO!`;
+    S.wrongRun=0;st[T.rk]++;
+    if(st[T.rk]>=5&&st[T.ik]<L.length-1){
+      st[T.ik]++;st[T.mk]=Math.max(st[T.mk],st[T.ik]);st[T.rk]=0;
+      msg=`Level up! Now try ${L[st[T.ik]][0].toLowerCase()}. Press GO!`;
       const b=$('lvb');b.classList.remove('up');void b.offsetWidth;b.classList.add('up');
-    }else if(st.lvRight>=5){st.lvRight=5;msg='You finished every level! Amazing reading!'}
-    else msg=['Well done!','Great reading!','Yes!','Brilliant!'][Math.floor(Math.random()*4)]+` ${5-st.lvRight} more to level up.`;
+    }else if(st[T.rk]>=5){st[T.rk]=5;msg='You finished every level! Amazing reading!'}
+    else msg=['Well done!','Great reading!','Yes!','Brilliant!'][Math.floor(Math.random()*4)]+` ${5-st[T.rk]} more to level up.`;
   }else{
-    LV.wrongRun++;
-    if(LV.wrongRun>=3&&st.lv>0){st.lv--;st.lvRight=0;LV.wrongRun=0;msg=`Let's practise ${LEVELS[st.lv][0].toLowerCase()} a bit more. Press GO!`}
+    S.wrongRun++;
+    if(S.wrongRun>=3&&st[T.ik]>0){st[T.ik]--;st[T.rk]=0;S.wrongRun=0;msg=`Let's practise ${L[st[T.ik]][0].toLowerCase()} a bit more. Press GO!`}
     else msg='Good try! Listen to how it is said, then press GO.';
   }
   $('lvMsg').textContent=msg;save();renderLv();
-  speak(words(v,0));
+  speak(spoken(v,T.w));
 }
-function pickLevel(i){if(i>st.lvMax)return;st.lv=i;st.lvRight=0;LV.wrongRun=0;LV.v=null;LV.marked=true;save();resetLvScreen();renderLv()}
+function pickLevel(i){const T=tr();if(i>st[T.mk])return;st[T.ik]=i;st[T.rk]=0;T.S.wrongRun=0;T.S.v=null;T.S.marked=true;save();resetLvScreen();renderLv()}
 function resetLvScreen(){
+  const w=st.mode==='wd';
   $('num').textContent='?';$('screen').classList.remove('right','wrong');
-  $('words').textContent='Press GO to get a number';
-  $('blocks').innerHTML='<p class="empty">Your number\'s digits will show up here.</p>';
+  $('words').textContent=w?'Press GO to get a word':'Press GO to get a number';
+  if(!w)$('blocks').innerHTML='<p class="empty">Your number\'s digits will show up here.</p>';
   $('lvMsg').textContent='';
 }
 
@@ -500,12 +529,12 @@ function showMe(){
 
 function setMode(m){
   st.mode=m;save();
-  document.body.classList.toggle('add',m==='add');document.body.classList.toggle('lv',m==='lv');
-  if(m!=='lv')$('screen').classList.remove('right','wrong');
+  document.body.classList.toggle('add',m==='add');document.body.classList.toggle('lv',m==='lv'||m==='wd');document.body.classList.toggle('wd',m==='wd');
+  $('screen').classList.remove('right','wrong');
   document.querySelectorAll('.modes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));
-  $('intro').textContent=m==='add'?'Press GO for a sum, then work out the answer!':m==='lv'?'Read each number out loud. Get 5 right to reach the next level!':'Pick your numbers, press the big button, and read the number out loud!';
+  $('intro').textContent=m==='add'?'Press GO for a sum, then work out the answer!':m==='lv'?'Read each number out loud. Get 5 right to reach the next level!':m==='wd'?'Read each letter or word out loud. Get 5 right to reach the next level!':'Pick your numbers, press the big button, and read the number out loud!';
   if(m==='add'){renderSum();if(AD.a===null)$('msg').textContent=''}
-  else if(m==='lv'){if(LV.v===null)resetLvScreen();else if(LV.marked){$('num').textContent=fmt(LV.v,0);$('words').textContent=words(LV.v,0);blocks(LV.v)}else showLv(LV.v);renderLv()}
+  else if(isLv()){const T=tr(),S=T.S;if(S.v===null)resetLvScreen();else if(S.marked){$('num').textContent=disp(S.v,T.w);$('words').textContent=shown(S.v,T.w);if(!T.w)blocks(S.v);$('screen').classList.remove('right','wrong')}else showLv(S.v);renderLv()}
   else if(st.cur!==null)show(st.cur);else $('words').textContent='Press GO to get a number';
 }
 
@@ -539,12 +568,13 @@ function unlock(){ // iPhone/iPad only allow speech that starts from a tap
 }
 function sayText(){
   if(st.mode==='add')return AD.a===null?'':sumWords(AD.done);
-  if(st.mode==='lv')return LV.v===null?'':words(LV.v,0);
+  if(isLv()){const T=tr();return T.S.v===null?'':spoken(T.S.v,T.w)}
   return st.cur===null?'':words(st.cur);
 }
 function say(){
   const text=sayText();if(!text)return;
-  if((st.mode==='read'&&st.hide)||st.mode==='lv')$('words').textContent=text;
+  if(st.mode==='read'&&st.hide)$('words').textContent=text;
+  if(isLv()){const T=tr();if(T.S.v!==null)$('words').textContent=shown(T.S.v,T.w)}
   if(canSpeak)speak(text);else $('words').textContent=text;
 }
 
@@ -557,16 +587,17 @@ function renderDp(){
   $('cEg').textContent=st.commas?'1234567 shows as 1,234,567':'1234567 shows as 1234567';
 }
 function renderHist(){
-  $('hist').innerHTML=st.hist.length?st.hist.map((h,i)=>`<button data-h="${i}" class="${h.ok===true?'ok':h.ok===false?'no':''}">${h.t==='add'?fmt(h.a,h.dp)+' + '+fmt(h.b,h.dp):fmt(h.v,h.dp)}</button>`).join(''):'<p class="empty">None yet. Tap one here to see it again.</p>';
+  $('hist').innerHTML=st.hist.length?st.hist.map((h,i)=>`<button data-h="${i}" class="${h.ok===true?'ok':h.ok===false?'no':''}">${h.t==='add'?fmt(h.a,h.dp)+' + '+fmt(h.b,h.dp):h.t==='word'?h.w:fmt(h.v,h.dp)}</button>`).join(''):'<p class="empty">None yet. Tap one here to see it again.</p>';
 }
 
 $('presets').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;const[a,c]=PRESETS[+b.dataset.i];$('min').value=a;$('max').value=c;valid()});
 $('dps').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;st.dp=+b.dataset.d;save();renderDp();if(st.mode==='read'&&st.cur!==null)show(+st.cur.toFixed(st.dp))});
-$('commas').addEventListener('change',e=>{st.commas=e.target.checked;save();renderDp();renderHist();if(st.mode==='add')renderSum();else if(st.mode==='lv'){if(LV.v!==null)$('num').textContent=fmt(LV.v,0)}else if(st.cur!==null)show(st.cur)});
+$('commas').addEventListener('change',e=>{st.commas=e.target.checked;save();renderDp();renderHist();if(st.mode==='add')renderSum();else if(st.mode==='lv'){if(LV.v!==null)$('num').textContent=fmt(LV.v,0)}else if(st.mode==='wd'){}else if(st.cur!==null)show(st.cur)});
 $('min').addEventListener('input',valid);$('max').addEventListener('input',valid);
 $('go').addEventListener('click',()=>{unlock();go()});$('say').addEventListener('click',say);
 $('hide').addEventListener('click',()=>{st.hide=!st.hide;$('hide').textContent=st.hide?'Show words':'Hide words';save();if(st.mode==='add')renderSum();else if(st.cur!==null)show(st.cur)});
 $('hist').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b)return;const h=st.hist[+b.dataset.h];
+  if(h.t==='word'){if(st.mode!=='wd')setMode('wd');WD.v=h.w;WD.marked=true;$('num').textContent=disp(h.w,true);$('words').textContent=shown(h.w,true);$('screen').classList.remove('right','wrong');renderLv();speak(spoken(h.w,true));return}
   if(h.t==='add'){if(st.mode!=='add')setMode('add');newSum(h)}else{if(st.mode!=='read')setMode('read');st.dp=h.dp;renderDp();show(h.v,true)}});
 $('clear').addEventListener('click',()=>{st.hist=[];save();renderHist()});
 document.querySelector('.modes').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b)setMode(b.dataset.m)});
@@ -580,7 +611,7 @@ $('sum').addEventListener('click',e=>{
 $('showme').addEventListener('click',showMe);
 $('yes').addEventListener('click',()=>mark(true));$('no').addEventListener('click',()=>mark(false));
 $('lvChips').addEventListener('click',e=>{const b=e.target.closest('[data-lv]');if(b)pickLevel(+b.dataset.lv)});
-$('lvReset').addEventListener('click',()=>{st.lvMax=0;pickLevel(0)});
+$('lvReset').addEventListener('click',()=>{st[tr().mk]=0;pickLevel(0)});
 document.addEventListener('keydown',e=>{
   const t=e.target,typing=t.tagName==='INPUT';
   if(typing)return;
@@ -595,7 +626,7 @@ document.addEventListener('keydown',e=>{
 $('auto').checked=!!st.auto;$('auto').addEventListener('change',e=>{st.auto=e.target.checked;save();if(st.auto)say()});
 if(!canSpeak){$('say').hidden=true;$('auto').disabled=true;$('sndTip').textContent='This browser cannot read numbers aloud. Try Chrome, Edge or Safari.'}
 $('min').value=st.min;$('max').value=st.max;$('commas').checked=st.commas;$('hide').textContent=st.hide?'Show words':'Hide words';
-renderPresets();renderDp();renderHist();setMode(['lv','read','add'].includes(st.mode)?st.mode:'lv');
+renderPresets();renderDp();renderHist();setMode(['lv','read','add','wd'].includes(st.mode)?st.mode:'lv');
 
 // Installable app support
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
